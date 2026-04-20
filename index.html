@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="id" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ciri Pembagian</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  
+  <style>
+    * { font-family: 'Nunito', sans-serif; }
+    body { box-sizing: border-box; }
+    .card-flip { perspective: 800px; }
+    .card-inner { transition: transform 0.5s; transform-style: preserve-3d; }
+    .card-flip.flipped .card-inner { transform: rotateY(180deg); }
+    .card-front, .card-back { backface-visibility: hidden; }
+    .card-back { transform: rotateY(180deg); }
+    
+    @keyframes popIn { 
+      0% { transform: scale(0.8); opacity: 0; } 
+      100% { transform: scale(1); opacity: 1; } 
+    }
+    .pop-in { animation: popIn 0.4s ease-out forwards; }
+    
+    .tab-active { position: relative; }
+    .tab-active::after { 
+      content: ''; 
+      position: absolute; 
+      bottom: -2px; 
+      left: 20%; 
+      right: 20%; 
+      height: 3px; 
+      border-radius: 2px; 
+      background-color: currentColor;
+    }
+  </style>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            sun: '#FFB830',
+            coral: '#FF6B6B',
+            mint: '#2ED8A3',
+            sky: '#5B9BFF',
+            grape: '#A855F7'
+          }
+        }
+      }
+    }
+  </script>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+</head>
+<body class="h-full">
+  <div id="app" class="h-full w-full overflow-auto" style="background: linear-gradient(135deg, #FFF7E6 0%, #FFE8EC 40%, #E8F4FD 70%, #E6FFE8 100%);">
+    <header class="text-center pt-6 pb-4 px-4">
+      <h1 id="appTitle" class="text-3xl md:text-4xl font-900 bg-gradient-to-r from-coral via-grape to-sky bg-clip-text text-transparent">Ciri-Ciri Pembagian</h1>
+      <p class="text-gray-500 mt-1 text-sm font-600">By Mathnology</p>
+    </header>
+
+    <nav class="flex justify-center gap-2 px-4 mb-4">
+      <button onclick="switchTab('learn')" id="tabLearn" class="px-5 py-2 rounded-full font-700 text-sm transition-all bg-coral text-white shadow-lg shadow-coral/30 tab-active"> 
+        <span class="flex items-center gap-1.5"><i data-lucide="book-open" style="width:16px;height:16px"></i> Belajar</span> 
+      </button> 
+      <button onclick="switchTab('quiz')" id="tabQuiz" class="px-5 py-2 rounded-full font-700 text-sm transition-all bg-white/60 text-gray-500 hover:bg-white hover:text-gray-700"> 
+        <span class="flex items-center gap-1.5"><i data-lucide="zap" style="width:16px;height:16px"></i> Kuis</span> 
+      </button> 
+      <button onclick="switchTab('check')" id="tabCheck" class="px-5 py-2 rounded-full font-700 text-sm transition-all bg-white/60 text-gray-500 hover:bg-white hover:text-gray-700"> 
+        <span class="flex items-center gap-1.5"><i data-lucide="search" style="width:16px;height:16px"></i> Cek</span> 
+      </button>
+    </nav>
+
+    <div id="learnTab" class="px-4 pb-8 max-w-4xl mx-auto">
+      <p class="text-center text-gray-400 text-xs mb-3">Ketuk kartu untuk melihat penjelasan & contoh</p>
+      <div id="cardGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+    </div>
+
+    <div id="quizTab" class="px-4 pb-8 max-w-lg mx-auto hidden">
+      <div class="bg-white/70 backdrop-blur rounded-2xl p-5 shadow-lg border border-white/50">
+        
+        <div class="flex justify-between items-center mb-4">
+          <div id="quizScore" class="font-800 text-lg text-grape">Skor: 0/0</div>
+          <div class="flex gap-2">
+            <button onclick="toggleSettings()" class="p-1.5 bg-white/60 text-gray-500 rounded-full hover:bg-white hover:text-grape shadow-sm transition-colors" title="Pengaturan Soal">
+              <i data-lucide="settings" style="width:18px;height:18px"></i>
+            </button>
+            <button onclick="newQuiz()" class="px-3 py-1.5 bg-sun text-white rounded-full text-xs font-700 hover:bg-yellow-500 transition-colors flex items-center gap-1 shadow-sm"> 
+              <i data-lucide="refresh-cw" style="width:14px;height:14px"></i> Soal Baru 
+            </button>
+          </div>
+        </div>
+
+        <div id="quizSettingsPanel" class="hidden mb-4 bg-white/50 rounded-xl p-3 border border-white shadow-inner pop-in">
+          <p class="text-xs font-800 text-gray-500 mb-2 uppercase tracking-wide">Pilih Jenis Soal Pembagian:</p>
+          <div id="settingsCheckboxes" class="flex flex-wrap gap-2 mb-3"></div>
+          <button onclick="applySettings()" class="w-full py-2.5 bg-grape text-white rounded-xl font-800 text-sm hover:bg-purple-600 transition-colors flex justify-center items-center gap-2">
+            <i data-lucide="save" style="width:16px;height:16px"></i> Simpan & Mulai Ulang Kuis
+          </button>
+        </div>
+        <div id="quizQuestion" class="text-center text-xl font-800 text-gray-700 mb-4"></div>
+        <div id="quizOptions" class="grid grid-cols-2 gap-2 mb-3"></div>
+        <div id="quizFeedback" class="text-center font-700 text-sm min-h-[24px]"></div>
+      </div>
+      
+      <div class="mt-4 bg-white/70 backdrop-blur rounded-2xl p-4 shadow border border-white/50">
+        <div class="flex justify-between items-center mb-2">
+          <h3 class="font-800 text-gray-600 text-sm">Riwayat</h3>
+        </div>
+        <div id="quizHistory" class="flex flex-wrap gap-1.5"></div>
+      </div>
+    </div>
+
+    <div id="checkTab" class="px-4 pb-8 max-w-lg mx-auto hidden">
+      <div class="bg-white/70 backdrop-blur rounded-2xl p-5 shadow-lg border border-white/50">
+        <label class="block font-700 text-gray-600 mb-2 text-sm" for="checkInput">Masukkan bilangan:</label> 
+        <input id="checkInput" type="number" placeholder="Contoh: 2728" class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-sky focus:outline-none text-xl font-700 text-center bg-white transition-colors" oninput="checkNumber()">
+        <div id="checkResults" class="mt-4 space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Data Setup
+    const rules = [
+      { d: 2, color: 'coral', emoji: '✌️', short: 'Digit terakhir genap', detail: 'Digit terakhir: 0, 2, 4, 6, atau 8', example: '246 → digit terakhir 6 (genap) ✓', test: n => n % 2 === 0 },
+      { d: 3, color: 'sun', emoji: '🎲', short: 'Jumlah digit ÷ 3', detail: 'Jumlahkan semua digit, hasilnya harus habis dibagi 3', example: '123 → 1+2+3 = 6, dan 6÷3 = 2 ✓', test: n => n % 3 === 0 },
+      { d: 4, color: 'mint', emoji: '🍀', short: '2 digit terakhir ÷ 4', detail: 'Ambil dua digit terakhir, harus habis dibagi 4', example: '1316 → 16÷4 = 4 ✓', test: n => n % 4 === 0 },
+      { d: 5, color: 'sky', emoji: '⭐', short: 'Digit terakhir 0/5', detail: 'Digit terakhir harus 0 atau 5', example: '275 → digit terakhir 5 ✓', test: n => n % 5 === 0 },
+      { d: 6, color: 'grape', emoji: '🎯', short: 'Habis ÷2 dan ÷3', detail: 'Harus memenuhi aturan pembagian 2 DAN 3 sekaligus', example: '126 → genap ✓, 1+2+6=9÷3=3 ✓', test: n => n % 6 === 0 },
+      { d: 8, color: 'coral', emoji: '🎱', short: '3 digit terakhir ÷ 8', detail: 'Ambil tiga digit terakhir, harus habis dibagi 8', example: '1024 → 024=24, 24÷8=3 ✓', test: n => n % 8 === 0 },
+      { d: 9, color: 'sun', emoji: '9️⃣', short: 'Jumlah digit ÷ 9', detail: 'Jumlahkan semua digit, hasilnya harus habis dibagi 9', example: '729 → 7+2+9=18, 18÷9=2 ✓', test: n => n % 9 === 0 },
+      { d: 10, color: 'mint', emoji: '🔟', short: 'Digit terakhir 0', detail: 'Digit terakhir harus 0', example: '530 → digit terakhir 0 ✓', test: n => n % 10 === 0 },
+      { d: 11, color: 'sky', emoji: '🦋', short: 'Selisih digit selang-seling ÷ 11', detail: 'Selisih jumlah digit posisi ganjil & genap habis dibagi 11', example: '2728 → (2+2)-(7+8)=-11 ✓', test: n => n % 11 === 0 },
+      { d: 12, color: 'grape', emoji: '🕛', short: 'Habis ÷3 dan ÷4', detail: 'Harus memenuhi aturan pembagian 3 DAN 4', example: '144 → 1+4+4=9÷3 ✓, 44÷4=11 ✓', test: n => n % 12 === 0 },
+      { d: 15, color: 'coral', emoji: '🎪', short: 'Habis ÷3 dan ÷5', detail: 'Harus memenuhi aturan pembagian 3 DAN 5', example: '135 → 1+3+5=9÷3 ✓, akhir 5 ✓', test: n => n % 15 === 0 },
+      { d: 25, color: 'sun', emoji: '💎', short: '2 digit terakhir: 00/25/50/75', detail: 'Dua digit terakhir harus 00, 25, 50, atau 75', example: '475 → 75 ✓', test: n => n % 25 === 0 },
+      { d: 125, color: 'mint', emoji: '🏆', short: '3 digit terakhir ÷ 125', detail: '3 digit terakhir: 000, 125, 250, 375, 500, 625, 750, 875', example: '1375 → 375÷125=3 ✓', test: n => n % 125 === 0 },
+    ];
+
+    const colorMap = { coral: '#FF6B6B', sun: '#FFB830', mint: '#2ED8A3', sky: '#5B9BFF', grape: '#A855F7' };
+
+    // Default semua rule aktif
+    let activeRules = rules.map(r => r.d);
+
+    // DOM Caching
+    const DOM = {
+      cardGrid: document.getElementById('cardGrid'),
+      quizScore: document.getElementById('quizScore'),
+      quizQuestion: document.getElementById('quizQuestion'),
+      quizOptions: document.getElementById('quizOptions'),
+      quizFeedback: document.getElementById('quizFeedback'),
+      quizHistory: document.getElementById('quizHistory'),
+      quizSettingsPanel: document.getElementById('quizSettingsPanel'),
+      settingsCheckboxes: document.getElementById('settingsCheckboxes'),
+      checkInput: document.getElementById('checkInput'),
+      checkResults: document.getElementById('checkResults')
+    };
+
+    // Build Cards
+    const fragment = document.createDocumentFragment();
+    rules.forEach((r, i) => {
+      const c = colorMap[r.color];
+      const div = document.createElement('div');
+      div.className = 'card-flip cursor-pointer pop-in';
+      div.style.animationDelay = `${i * 0.05}s`;
+      div.style.opacity = '0';
+      div.onclick = () => div.classList.toggle('flipped');
+      div.innerHTML = `
+        <div class="card-inner relative" style="min-height:140px">
+          <div class="card-front absolute inset-0 rounded-2xl p-3 flex flex-col items-center justify-center text-center shadow-lg border-2" style="background:linear-gradient(135deg,${c}22,${c}11);border-color:${c}44">
+            <span class="text-3xl mb-1">${r.emoji}</span>
+            <span class="font-900 text-2xl" style="color:${c}">÷ ${r.d}</span>
+            <span class="text-xs font-600 text-gray-500 mt-1 leading-tight">${r.short}</span>
+          </div>
+          <div class="card-back absolute inset-0 rounded-2xl p-3 flex flex-col justify-center shadow-lg border-2 text-center" style="background:linear-gradient(135deg,${c}33,${c}15);border-color:${c}66">
+            <p class="font-700 text-xs text-gray-700 leading-relaxed">${r.detail}</p>
+            <div class="mt-2 bg-white/60 rounded-lg px-2 py-1.5">
+              <p class="text-xs font-600 text-gray-500">${r.example}</p>
+            </div>
+          </div>
+        </div>`;
+      fragment.appendChild(div);
+    });
+    DOM.cardGrid.appendChild(fragment);
+
+    // Build Settings Checkboxes
+    rules.forEach(r => {
+      const label = document.createElement('label');
+      label.className = 'flex items-center gap-1.5 px-2.5 py-1.5 bg-white rounded-lg border border-gray-200 cursor-pointer hover:bg-gray-50 transition-colors shadow-sm';
+      label.innerHTML = `
+        <input type="checkbox" value="${r.d}" checked class="w-4 h-4 text-grape rounded cursor-pointer accent-grape">
+        <span class="text-sm font-800 text-gray-600">÷ ${r.d}</span>
+      `;
+      DOM.settingsCheckboxes.appendChild(label);
+    });
+
+    // Quiz Logic
+    let score = 0, total = 0;
+    
+    function newQuiz() {
+      // Ambil rule yang aktif saja
+      const availableRules = rules.filter(r => activeRules.includes(r.d));
+      
+      const num = Math.floor(Math.random() * 9000) + 100;
+      const ruleIdx = Math.floor(Math.random() * availableRules.length);
+      const r = availableRules[ruleIdx];
+      const correct = r.test(num);
+      
+      DOM.quizQuestion.textContent = `Apakah ${num} habis dibagi ${r.d}?`;
+      DOM.quizFeedback.textContent = '';
+      DOM.quizOptions.innerHTML = '';
+      
+      ['Ya ✓', 'Tidak ✗'].forEach((label, i) => {
+        const btn = document.createElement('button');
+        const isYes = i === 0;
+        btn.className = 'py-3 rounded-xl font-800 text-white text-lg transition-all hover:scale-105 active:scale-95 disabled:opacity-50 disabled:hover:scale-100 shadow-md';
+        btn.style.background = isYes ? '#2ED8A3' : '#FF6B6B';
+        btn.textContent = label;
+        
+        btn.onclick = () => {
+          const ans = isYes ? correct : !correct;
+          total++;
+          if (ans) score++;
+          
+          DOM.quizScore.textContent = `Skor: ${score}/${total}`;
+          DOM.quizFeedback.textContent = ans ? '👍 Benar!' : `❌ Salah! ${num} ${correct ? '' : 'tidak '}habis dibagi ${r.d}`;
+          DOM.quizFeedback.style.color = ans ? '#2ED8A3' : '#FF6B6B';
+          
+          addHistory(ans);
+          
+          DOM.quizOptions.querySelectorAll('button').forEach(b => b.disabled = true);
+          setTimeout(newQuiz, 1500);
+        };
+        DOM.quizOptions.appendChild(btn);
+      });
+    }
+
+    function addHistory(correct) {
+      const el = document.createElement('span');
+      el.className = 'w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-700 shadow-sm';
+      el.style.background = correct ? '#2ED8A3' : '#FF6B6B';
+      el.textContent = correct ? '✓' : '✗';
+      DOM.quizHistory.appendChild(el);
+    }
+
+    // Settings Logic
+    function toggleSettings() {
+      DOM.quizSettingsPanel.classList.toggle('hidden');
+    }
+
+    function applySettings() {
+      const checkedBoxes = document.querySelectorAll('#settingsCheckboxes input:checked');
+      if (checkedBoxes.length === 0) {
+        alert('Mohon pilih minimal satu jenis pembagian untuk kuis!');
+        return;
+      }
+      
+      // Update rule yang aktif
+      activeRules = Array.from(checkedBoxes).map(cb => parseInt(cb.value, 10));
+      
+      // Sembunyikan panel
+      DOM.quizSettingsPanel.classList.add('hidden');
+      
+      // Reset skor dan riwayat karena pengaturan berubah
+      score = 0;
+      total = 0;
+      DOM.quizScore.textContent = `Skor: 0/0`;
+      DOM.quizHistory.innerHTML = '';
+      DOM.quizFeedback.textContent = 'Pengaturan disimpan! Kuis diulang.';
+      DOM.quizFeedback.style.color = '#5B9BFF';
+      
+      setTimeout(newQuiz, 1000);
+    }
+
+    // Check Logic
+    function checkNumber() {
+      const valStr = DOM.checkInput.value;
+      if (!valStr) { 
+        DOM.checkResults.innerHTML = ''; 
+        return; 
+      }
+      
+      const val = parseInt(valStr, 10);
+      if (isNaN(val) || val < 0) { 
+        DOM.checkResults.innerHTML = '<p class="text-sm text-coral text-center mt-2 font-700">Masukkan bilangan positif yang valid.</p>'; 
+        return; 
+      }
+      
+      DOM.checkResults.innerHTML = rules.map(r => {
+        const pass = r.test(val);
+        const c = pass ? '#2ED8A3' : '#FF6B6B';
+        return `
+          <div class="flex items-center gap-2 px-3 py-2 rounded-xl" style="background:${c}15;border:1px solid ${c}33">
+            <span class="text-lg">${pass ? '✅' : '❌'}</span>
+            <span class="font-700 text-sm" style="color:${c}">÷ ${r.d}</span>
+            <span class="text-xs text-gray-500 ml-auto">${pass ? 'Habis dibagi' : 'Tidak habis'}</span>
+          </div>`;
+      }).join('');
+    }
+
+    // Tabs Management
+    const tabNames = ['learn', 'quiz', 'check'];
+    function switchTab(tab) {
+      tabNames.forEach(t => {
+        const tabEl = document.getElementById(t + 'Tab');
+        const btnEl = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
+        
+        if (t === tab) {
+          tabEl.classList.remove('hidden');
+          btnEl.className = 'px-5 py-2 rounded-full font-700 text-sm transition-all bg-coral text-white shadow-lg shadow-coral/30 tab-active';
+        } else {
+          tabEl.classList.add('hidden');
+          btnEl.className = 'px-5 py-2 rounded-full font-700 text-sm transition-all bg-white/60 text-gray-500 hover:bg-white hover:text-gray-700';
+        }
+      });
+      // Init kuis jika masuk tab kuis dan belum pernah main
+      if (tab === 'quiz' && total === 0) newQuiz();
+    }
+
+    // Element SDK Config
+    const defaultConfig = {
+      app_title: 'Ciri-Ciri Pembagian',
+      background_color: '#FFF7E6',
+      surface_color: '#FFFFFF',
+      text_color: '#374151',
+      primary_color: '#FF6B6B',
+      accent_color: '#A855F7',
+      font_family: 'Nunito',
+      font_size: 16
+    };
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange: async (config) => {
+          const appTitle = document.getElementById('appTitle');
+          const appBg = document.getElementById('app');
+          
+          appTitle.textContent = config.app_title || defaultConfig.app_title;
+          
+          const bg = config.background_color || defaultConfig.background_color;
+          appBg.style.background = `linear-gradient(135deg, ${bg} 0%, #FFE8EC 40%, #E8F4FD 70%, #E6FFE8 100%)`;
+          appBg.style.color = config.text_color || defaultConfig.text_color;
+          
+          appTitle.style.color = config.primary_color || defaultConfig.primary_color;
+          DOM.quizScore.style.color = config.accent_color || defaultConfig.accent_color;
+          
+          document.body.style.fontFamily = `${config.font_family || defaultConfig.font_family}, sans-serif`;
+          appTitle.style.fontSize = `${(config.font_size || defaultConfig.font_size) * 2}px`;
+        },
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            { get: () => config.background_color || defaultConfig.background_color, set: v => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); } },
+            { get: () => config.surface_color || defaultConfig.surface_color, set: v => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); } },
+            { get: () => config.text_color || defaultConfig.text_color, set: v => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); } },
+            { get: () => config.primary_color || defaultConfig.primary_color, set: v => { config.primary_color = v; window.elementSdk.setConfig({ primary_color: v }); } },
+            { get: () => config.accent_color || defaultConfig.accent_color, set: v => { config.accent_color = v; window.elementSdk.setConfig({ accent_color: v }); } },
+          ],
+          borderables: [],
+          fontEditable: { get: () => config.font_family || defaultConfig.font_family, set: v => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); } },
+          fontSizeable: { get: () => config.font_size || defaultConfig.font_size, set: v => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); } },
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ['app_title', config.app_title || defaultConfig.app_title]
+        ])
+      });
+    }
+
+    lucide.createIcons();
+  </script>
+</body>
+</html>
